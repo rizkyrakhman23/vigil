@@ -21,8 +21,11 @@ Non-custodial dead-man's switch vaults, AES-256-GCM recovery capsules with stora
 ## Top-of-Description Deployment Links (Update Mainnet Line After `gnoland-1` Deploy)
 
 ```markdown
-### Live Deployments (Deployer: `g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr`)
-- **Mainnet (`gnoland-1`):** _(Deploy with `.\scripts\deploy.ps1 -Network mainnet -Stage layer1` -> GPAS -> `-Stage layer2` using the same key `g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr`, then paste the `https://gno.land/r/.../vigil/v1` link here)_
+### Live Links & Deployments (Deployer: `g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr`)
+- **Live Web App & 60-Second No-Wallet Judge Sandbox:** https://rizkyrakhman23.github.io/vigil/
+- **GitHub Repository (CI Passing — 18/18 Gno v1.8.1 Tests):** https://github.com/rizkyrakhman23/vigil
+- **Demo Walkthrough Video (1080p, 60s):** https://github.com/rizkyrakhman23/vigil/blob/main/docs/vigil-demo.mp4
+- **Mainnet (`gnoland-1`):** _(Pending Batch 2 GPAS/screening GNOT to `g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr` — will deploy with the same key and update link here before Dec 18 01:00 UTC)_
 - **Onyx Testnet (`onyx-1`) — Pure Package (`pulse`):** `gno.land/p/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/pulse` (Height `1804692`, TX `gZRyEI+nCFR6mtmRM6FcoVhATArxIMNxDlY8+Un79IE=`)
 - **Onyx Testnet (`onyx-1`) — Core Vault Realm (`vigil/v1`):** `gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v1` (Height `1804694`, TX `l5NQjE0WlLwZ3FuL7OE6TO+gVmBAaJulHJQF+MdpT8s=`)
 - **Onyx Testnet (`onyx-1`) — Consumer Realm (`treasury/v1`):** `gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/treasury/v1` (Height `1804704`, TX `sdUer9pk3i7mQRxYB+5aJrXBTFK2p05uKeyfn7IX8SE=`)
