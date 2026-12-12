@@ -24,7 +24,7 @@ foreach ($f in $files) {
   # Normalize any previous deployer address or bare placeholder
   $c = [regex]::Replace($c, 'gno\.land/p/(g1[a-z0-9]{38}/)?vigil/pulse', "gno.land/p/$DeployerAddr/vigil/pulse")
   $c = [regex]::Replace($c, 'gno\.land/r/(g1[a-z0-9]{38}/)?vigil/v1', "gno.land/r/$DeployerAddr/vigil/v1")
-  $c = [regex]::Replace($c, 'gno\.land/r/(g1[a-z0-9]{38}/)?vigil_treasury/v1', "gno.land/r/$DeployerAddr/vigil_treasury/v1")
+  $c = [regex]::Replace($c, 'gno\.land/r/(g1[a-z0-9]{38}/)?treasury/v1', "gno.land/r/$DeployerAddr/treasury/v1")
   [System.IO.File]::WriteAllText($f, $c, [System.Text.UTF8Encoding]::new($false))
   Write-Output "Updated $f"
 }

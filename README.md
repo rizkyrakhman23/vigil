@@ -4,6 +4,16 @@
 
 > Built for the **Gnome Tavern Hackathon** (Gno.land × DoraHacks). Vigil is an independent community project and is not affiliated with or endorsed by Gno.land.
 
+**Demo Walkthrough Video (1080p, 60s):** [`docs/vigil-demo.mp4`](docs/vigil-demo.mp4)
+
+<p align="center">
+  <img src="docs/img/sandbox-active.png" alt="Vigil 60-Second Judge Sandbox — Active Vault & AES-256-GCM Capsule Workshop" width="100%" />
+</p>
+
+| Dust-Free Settlement + Cross-Realm Handover | Live Chain Explorer (`gnoland-1` & `onyx-1`) |
+|---|---|
+| ![Settled Receipt](docs/img/sandbox-settled.png) | ![Live Chain Explorer](docs/img/live-explorer.png) |
+
 ---
 
 ## Live Deployments (`onyx-1` Testnet — Deployer `g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr`)
