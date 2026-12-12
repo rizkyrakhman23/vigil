@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gno-test:
+    name: Gno v1.8.1 Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install gno v1.8.1
+        run: |
+          curl -fsSL -o /usr/local/bin/gno https://github.com/gnolang/gno/releases/download/v1.8.1/gno_linux_amd64
+          chmod +x /usr/local/bin/gno
+          gno version
+      - name: Run Gno unit & realm tests
+        run: |
+          gno test -v ./gno/p/pulse
+          gno test -v ./gno/r/vigil
+          gno test -v ./gno/r/treasury
+
+  web-build:
+    name: Web App Typecheck & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build

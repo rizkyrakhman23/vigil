@@ -1,0 +1,6 @@
+[gnowork]
+use = [
+  "./gno/p/pulse",
+  "./gno/r/vigil",
+  "./gno/r/treasury",
+]
