@@ -21,13 +21,14 @@ var (
 	keeper   = testutils.TestAddress("keeper")
 	stranger = testutils.TestAddress("stranger")
 
-	realmAddr = chain.PackageAddress("gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v2")
+	realmAddr = chain.PackageAddress("gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v3")
 )
 
 func resetState() {
 	nextID = 0
 	vaults = avl.NewTree()
 	capsules = avl.NewTree()
+	shards = avl.NewTree()
 	byOwner = avl.NewTree()
 	byHeir = avl.NewTree()
 	totalVaultsCreated = 0
@@ -38,6 +39,9 @@ func resetState() {
 	totalKeeperPaid = 0
 	totalCheckIns = 0
 	totalVetoes = 0
+	totalShardsStored = 0
+	totalShardsPurged = 0
+	totalTokenDeposits = 0
 }
 
 func setTime(unix int64) {

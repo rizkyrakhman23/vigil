@@ -46,8 +46,8 @@ func TestMCPInitializeListAndTools(t *testing.T) {
 		t.Fatalf("unexpected simulate response: %s", lines[2])
 	}
 
-	// Verify build_gnokey_cmd targets gnoland-1 and vigil/v2
-	if !strings.Contains(lines[3], "gnoland-1") || !strings.Contains(lines[3], "vigil/v2") || !strings.Contains(lines[3], "CheckInAll") {
+	// Verify build_gnokey_cmd targets gnoland-1 and vigil/v3
+	if !strings.Contains(lines[3], "gnoland-1") || !strings.Contains(lines[3], "vigil/v3") || !strings.Contains(lines[3], "CheckInAll") {
 		t.Fatalf("unexpected gnokey cmd response: %s", lines[3])
 	}
 }

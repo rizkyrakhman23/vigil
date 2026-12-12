@@ -168,6 +168,26 @@ func encodeVaultJSON(rec *VaultRecord, now int64, includeCapsule bool) string {
 	b.WriteString(strconv.Itoa(rec.CapsuleBytes))
 	b.WriteString(`,"capsulePurged":`)
 	b.WriteString(strconv.FormatBool(rec.CapsulePurged))
+	b.WriteString(`,"shardThreshold":`)
+	b.WriteString(strconv.Itoa(rec.ShardThreshold))
+	b.WriteString(`,"shardsStored":`)
+	b.WriteString(strconv.Itoa(rec.ShardsStored))
+	b.WriteString(`,"shardsPurged":`)
+	b.WriteString(strconv.Itoa(rec.ShardsPurged))
+	b.WriteString(`,"tokens":[`)
+	for i, t := range rec.Tokens {
+		if i > 0 {
+			b.WriteString(`,`)
+		}
+		b.WriteString(`{"symbol":`)
+		b.WriteString(jsonString(t.Symbol))
+		b.WriteString(`,"decimals":`)
+		b.WriteString(strconv.Itoa(t.Decimals))
+		b.WriteString(`,"balance":`)
+		b.WriteString(strconv.FormatInt(t.Balance, 10))
+		b.WriteString(`}`)
+	}
+	b.WriteString(`]`)
 	if includeCapsule {
 		capVal := ""
 		if v := capsules.Get(seqid.ID(rec.ID).String()); v != nil {

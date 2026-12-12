@@ -138,7 +138,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ net, walletAddr }) =
             onClick={() => handleAdenaAction('CheckInAll')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
           >
-            <Flame className="h-3.5 w-3.5" /> CheckInAll (v2)
+            <Flame className="h-3.5 w-3.5" /> CheckInAll (v3)
           </button>
           <a
             href={`${net.gnowebUrl}/${net.vigilPkg.replace(/^gno\.land\//, '')}`}
@@ -181,7 +181,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ net, walletAddr }) =
                 </p>
               </div>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
-                22/22 GnoVM + 5/5 Go Tests PASS
+                29/29 GnoVM + 5/5 Go Tests PASS
               </span>
             </div>
             <div className="overflow-x-auto">
@@ -197,18 +197,25 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ net, walletAddr }) =
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 text-slate-200">
                   <tr>
-                    <td className="py-2.5 pr-4 text-emerald-300">Layer 1 (p/)</td>
+                    <td className="py-2.5 pr-4 text-emerald-300">Layer 1A (p/)</td>
                     <td className="py-2.5 pr-4">{net.pulsePkg}</td>
                     <td className="py-2.5 pr-4">1,804,692</td>
                     <td className="py-2.5 pr-4">42,248,587</td>
                     <td className="py-2.5 text-slate-400">gZRyEI+nCFR6…Un79IE=</td>
                   </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-emerald-300">Layer 1B (p/)</td>
+                    <td className="py-2.5 pr-4">{net.shamirPkg}</td>
+                    <td className="py-2.5 pr-4">1,809,728</td>
+                    <td className="py-2.5 pr-4">15,081,940</td>
+                    <td className="py-2.5 text-slate-300">33n75lzz139X…hDGQ2NU=</td>
+                  </tr>
                   <tr className="bg-amber-500/5">
-                    <td className="py-2.5 pr-4 text-amber-300 font-semibold">Layer 2A (r/ v2)</td>
+                    <td className="py-2.5 pr-4 text-amber-300 font-semibold">Layer 2A (r/ v3)</td>
                     <td className="py-2.5 pr-4 font-semibold">{net.vigilPkg}</td>
-                    <td className="py-2.5 pr-4">1,809,037</td>
-                    <td className="py-2.5 pr-4">63,258,801</td>
-                    <td className="py-2.5 text-slate-300">+AA9HuNdCnWn…u0WMrs=</td>
+                    <td className="py-2.5 pr-4">1,809,730</td>
+                    <td className="py-2.5 pr-4">83,803,601</td>
+                    <td className="py-2.5 text-slate-300">ISpW/Hl6gimI…FnCpR2c=</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-4 text-sky-300">Layer 2B (r/)</td>

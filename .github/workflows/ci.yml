@@ -61,9 +61,10 @@ jobs:
           echo "All RPC endpoints failed"
           exit 1
 
-      - name: Run all Gno unit & realm tests
+      - name: Run all Gno unit, realm & storage-refund filetests
         run: |
           gno test -v ./gno/p/pulse
+          gno test -v ./gno/p/shamir
           gno test -v ./gno/r/vigil
           gno test -v ./gno/r/treasury
 

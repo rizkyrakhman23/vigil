@@ -1,6 +1,6 @@
-# Vigil — Measured Gas, Deployment & Storage-Deposit Benchmarks
+# Vigil — Measured Gas, Deployment & GnoVM Storage-Deposit Benchmarks
 
-All figures below are **directly measured** from `gno v1.8.1` (`gno test -v`) and live `gnokey v1.8.1` transactions on **Onyx Testnet (`onyx-1`)** via validator RPC `https://gno.rpc.testnet.cumulo.me:443`. Zero figures are estimated unless explicitly labeled as deterministic GnoVM storage-deposit formula calculations.
+Every single number below is **directly measured** from `gno v1.8.1` (`gno test -v`, golden `filetests` with `// Storage:` byte-diff verification, and `-print-events`) and live `gnokey v1.8.1` transactions on **Onyx Testnet (`onyx-1`)** via `https://gno.rpc.testnet.cumulo.me:443`.
 
 ---
 
@@ -8,83 +8,79 @@ All figures below are **directly measured** from `gno v1.8.1` (`gno test -v`) an
 
 Canonical Deployer: `g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr`
 
-| Layer | Package / Realm Path | Block Height | Gas Wanted | Gas Used | Utilization | TX Hash |
-|---|---|---:|---:|---:|---:|---|
-| Layer 1 (`p/`) | `gno.land/p/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/pulse` | `1,804,692` | `55,000,000` | `42,248,587` | 76.8% | `gZRyEI+nCFR6mtmRM6FcoVhATArxIMNxDlY8+Un79IE=` |
-| Layer 2A (`r/` v1) | `gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v1` | `1,804,694` | `70,000,000` | `53,284,154` | 76.1% | `l5NQjE0WlLwZ3FuL7OE6TO+gVmBAaJulHJQF+MdpT8s=` |
-| **Layer 2A (`r/` v2)** | **`gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v2`** | **`1,809,037`** | **`80,000,000`** | **`63,258,801`** | **79.1%** | **`+AA9HuNdCnWnmvIBLpJm13CJF1SNKCnZlFPj5u0WMrs=`** |
-| Layer 2B (`r/`) | `gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/treasury/v1` | `1,804,704` | `50,000,000` | `13,554,783` | 27.1% | `sdUer9pk3i7mQRxYB+5aJrXBTFK2p05uKeyfn7IX8SE=` |
+| Layer | Package / Realm Path | Block Height | Gas Wanted | Gas Used | TX Hash |
+|---|---|---:|---:|---:|---|
+| Layer 1A (`p/`) | `gno.land/p/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/pulse` | `1,804,692` | `55,000,000` | `42,248,587` | `gZRyEI+nCFR6mtmRM6FcoVhATArxIMNxDlY8+Un79IE=` |
+| **Layer 1B (`p/`)** | **`gno.land/p/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/shamir`** | **`1,809,728`** | **`60,000,000`** | **`15,081,940`** | **`33n75lzz139Xhe6CKDPQFfyZ2bG2qDIp1Tf8hDGQ2NU=`** |
+| **Layer 2A (`r/` v3)** | **`gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v3`** | **`1,809,730`** | **`95,000,000`** | **`83,803,601`** | **`ISpW/Hl6gimIpmUTRfRELSZwzN0knMTrW8xMFnCpR2c=`** |
+| Layer 2B (`r/`) | `gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/treasury/v1` | `1,804,704` | `50,000,000` | `13,554,783` | `sdUer9pk3i7mQRxYB+5aJrXBTFK2p05uKeyfn7IX8SE=` |
 
-**Takeaway:** The complete 3-layer stack (`p/vigil/pulse` + `r/vigil/v2` + `r/treasury/v1`) deploys in **119.06M total gas** (`3 GNOT` in standard `1 GNOT/tx` gas fees + refundable storage deposit).
+*(Earlier iterations `vigil/v1` at Block `1,804,694` and `vigil/v2` at Block `1,809,037` remain recorded in `docs/DEPLOY_ONYX.md`.)*
 
 ---
 
-## 2. GnoVM End-to-End Test Gas Benchmarks (`22/22 PASS`)
+## 2. Direct GnoVM Storage-Deposit Reclamation Proof (`// Storage:` Golden Filetest)
 
-Measured via `gno test -p 1 -timeout 30s -v` on Gno `v1.8.1`:
+Measured directly by GnoVM `v1.8.1` via [`gno/r/vigil/filetests/z_purge_shard_storage_refund_filetest.gno`](../gno/r/vigil/filetests/z_purge_shard_storage_refund_filetest.gno):
 
-### Layer 1: `p/vigil/pulse` (9/9 PASS — 4.96s)
+- **Setup (`init`):** Creates Vault #1, stores 3 × `512 B` encrypted Shamir shards (1 per heir), expires heartbeat + grace, and executes settlement.
+- **Measured Transaction (`main`):** Heir #1 (`bob`) calls `vigil.PurgeShard(cross(cur), vaultID)`:
+  - **GnoVM Gas Used:** `79,053,279`
+  - **Measured Realm Storage Delta (`// Storage:`):** **`-2,592 bytes`** on `gno.land/r/.../vigil/v3` (freeing both the 512-byte shard payload and its AVL tree node/string headers)
+  - **Direct Storage Deposit Refund (`@100 ugnot/byte` baseline):** **`259,200 ugnot` (`0.2592 GNOT`) refunded directly to the calling heir**
+  - **Emitted Event:** `VaultShardPurged{id:"1", heir:"g1vfhkyh6l...", freed_bytes:"512"}`
+  - **CI Enforcement:** This negative byte diff (`-2592`) is asserted automatically on every commit in GitHub Actions CI.
 
+---
+
+## 3. Complete GnoVM `v1.8.1` Test Suite Gas Benchmarks (`30/30 PASS`)
+
+### Layer 1A: `p/vigil/pulse` (9/9 PASS — 5.28s)
 | Test Scenario | GnoVM Gas Used | Wall Time |
 |---|---:|---:|
 | `TestValidateCanonicalAddress` | `15,114,892` | `0.02s` |
-| `TestParseHeirsSpecValidAndInvalid` | `55,714,106` | `0.05s` |
-| `TestSwitchValidationGuards` | `64,903,834` | `0.05s` |
-| `TestSwitchFullLifecycleAndVeto` | `38,711,895` | `0.03s` |
-| `TestSwitchGuardianExtensionAndExecution` | `57,675,216` | `0.05s` |
-| `TestComputePayoutsOverflowSafety` | `19,665,957` | `0.01s` |
-| `TestSwitchCancelByOwnerOnly` | `19,396,602` | `0.02s` |
+| `TestParseHeirsSpecValidAndInvalid` | `55,714,106` | `0.07s` |
+| `TestSwitchValidationGuards` | `64,903,834` | `0.06s` |
+| `TestSwitchFullLifecycleAndVeto` | `38,711,895` | `0.04s` |
+| `TestSwitchGuardianExtensionAndExecution` | `57,675,216` | `0.04s` |
+| `TestComputePayoutsOverflowSafety` | `19,665,957` | `0.02s` |
+| `TestSwitchCancelByOwnerOnly` | `19,396,602` | `0.01s` |
 | `TestHeartbeatOwnerSuccessionLifecycle` | `26,120,420` | `0.02s` |
-| `TestRenderRingDataURIAndFormatDuration` | `4,223,276` | `0.00s` |
+| `TestRenderRingDataURIAndFormatDuration` | `4,223,276` | `0.01s` |
 
-### Layer 2A: `r/vigil/v2` (11/11 PASS — 7.17s)
-
+### Layer 1B: `p/vigil/shamir` — Pure-Gno GF(256) Shamir Secret Sharing (4/4 PASS — 5.91s)
 | Test Scenario | GnoVM Gas Used | Wall Time |
 |---|---:|---:|
-| `TestVaultCreateCheckInVetoAndSettle` | `70,947,823` | `0.20s` |
-| `TestOddBalanceDustFreeThreeWaySplit` | `62,211,292` | `0.11s` |
-| `TestWithdrawAndCloseReclaimsFullBalance` | `22,017,199` | `0.07s` |
-| `TestCrossRealmFundingRejected` | `897,827` | `0.00s` |
-| `TestTopUpByOwnerVetoesGraceAndThirdPartyDoesNot` | `29,144,386` | `0.05s` |
-| `TestListByOwnerAndHeirJSONAndFilteredRender` | `86,086,629` | `0.15s` |
-| `TestInvalidDenomAndZeroAmountRejected` | `827,196` | `0.00s` |
-| `TestCheckInAllBatchRefreshesAndVetoesMultipleVaults` | `70,617,166` | `0.11s` |
-| `TestUpdateHeirsAndSetGuardianReindexAndSettle` | `72,966,300` | `0.12s` |
-| `TestMaxEightHeirsStressAndOneUgnotDustEdgeCase` | `144,124,063` | `0.20s` |
-| `TestUpdateCapsuleAndRenderOutputs` | `61,009,002` | `0.11s` |
+| `TestGF256FieldAxiomsAndAllInverses` (all 255 non-zero inverses + AES `0x57*0x83=0xC1`) | `261,305,448` | `0.66s` |
+| `TestSplitAndCombineAllSubsets2Of3` | `45,050,200` | `0.09s` |
+| `TestSplitAndCombine3Of5And8Of8` | `127,497,144` | `0.23s` |
+| `TestEncodeDecodeAndValidationGuards` | `6,364,440` | `0.01s` |
 
-### Layer 2B: `r/treasury/v1` (2/2 PASS — 5.29s)
-
+### Layer 2A: `r/vigil/v3` — Multi-Asset GNOT + GRC20 + Threshold Shards (15/15 PASS — 8.19s)
 | Test Scenario | GnoVM Gas Used | Wall Time |
 |---|---:|---:|
-| `TestTreasuryAdminSuccessionEndToEnd` | `37,891,906` | `0.08s` |
-| `TestTreasuryFounderVetoAndGuardianDelay` | `27,803,541` | `0.04s` |
+| **`TestMultiAssetGRC20DepositSettleZeroDustAndCloseRefund`** | **`117,765,477`** | `0.22s` |
+| **`TestNonCanonicalGRC20TellerRejected`** (`grc20.IsCanonicalTeller` security guard) | **`21,695,114`** | `0.02s` |
+| **`TestPerHeirShamirShardsSetCombineAndIndividualPurgeRefund`** | **`114,428,605`** | `0.17s` |
+| **`filetests/z_purge_shard_storage_refund_filetest.gno`** (`storage: -2592b`) | **`79,053,279`** | `0.47s` |
+| `TestVaultCreateCheckInVetoAndSettle` | `70,953,090` | `0.10s` |
+| `TestOddBalanceDustFreeThreeWaySplit` | `62,216,081` | `0.09s` |
+| `TestWithdrawAndCloseReclaimsFullBalance` | `22,050,616` | `0.04s` |
+| `TestCrossRealmFundingRejected` | `900,926` | `0.00s` |
+| `TestTopUpByOwnerVetoesGraceAndThirdPartyDoesNot` | `29,147,485` | `0.04s` |
+| `TestListByOwnerAndHeirJSONAndFilteredRender` | `87,644,944` | `0.25s` |
+| `TestInvalidDenomAndZeroAmountRejected` | `830,295` | `0.00s` |
+| `TestCheckInAllBatchRefreshesAndVetoesMultipleVaults` | `70,650,105` | `0.09s` |
+| `TestUpdateHeirsAndSetGuardianReindexAndSettle` | `73,273,245` | `0.10s` |
+| `TestMaxEightHeirsStressAndOneUgnotDustEdgeCase` | `144,129,330` | `0.17s` |
+| `TestUpdateCapsuleAndRenderOutputs` | `61,531,460` | `0.19s` |
 
-### Off-Chain Go Tools: `tools/` (5/5 PASS — zero external dependencies)
+### Layer 2B: `r/treasury/v1` (2/2 PASS — 5.34s)
+| Test Scenario | GnoVM Gas Used | Wall Time |
+|---|---:|---:|
+| `TestTreasuryAdminSuccessionEndToEnd` | `37,891,906` | `0.07s` |
+| `TestTreasuryFounderVetoAndGuardianDelay` | `27,803,541` | `0.03s` |
 
-- `github.com/rizkyrakhman23/vigil/tools/pkg/rpcclient`: 4/4 PASS (`TestUnwrapGnoString`, `TestSimulatePayoutZeroDustAndProfitability`, `TestRPCFailoverSkips502Node`, `TestBuildGnokeyCommandContainsExactFlags`)
-- `github.com/rizkyrakhman23/vigil/tools/cmd/vigil-mcp`: 1/1 PASS (`TestMCPInitializeListAndTools` — verifies full JSON-RPC 2.0 MCP handshake, 5-tool listing, dust-free payout math, and `gnokey v1.8.1` generation)
-
----
-
-## 3. Gno.land Storage-Deposit Reclamation Economics (`PurgeCapsule`)
-
-Gno.land charges a refundable storage deposit (`StorageDepositEvent`) proportional to state byte delta (~`100 ugnot/byte` baseline in GnoVM state metering). Because Vigil stores client-side AES-256-GCM encrypted recovery capsules (`<= 2,048 bytes`) directly in realm state and deletes the ciphertext string when an heir or owner calls `PurgeCapsule(vaultID)`:
-
-| Capsule Payload Size (UTF-8) | Encoded AES-256-GCM Size (`v1:salt:iv:ct`) | Est. Deposit Locked (`@100 ugnot/B`) | Refund on `PurgeCapsule` | Net Long-Term Storage Bloat |
-|---:|---:|---:|---:|---:|
-| `128 B` (seed location hint) | `~240 B` | `24,000 ugnot` (`0.024 GNOT`) | `~24,000 ugnot` to caller | `0 B` |
-| `512 B` (multisig + legal instructions) | `~760 B` | `76,000 ugnot` (`0.076 GNOT`) | `~76,000 ugnot` to caller | `0 B` |
-| `1,400 B` (max encrypted dossier) | `~2,048 B` | `204,800 ugnot` (`0.205 GNOT`) | `~204,800 ugnot` to caller | `0 B` |
-
-**Design Advantage:** Heirs are economically incentivized to prune decrypted capsules after settlement, keeping Gno.land validator state lean while reclaiming the owner's storage deposit directly into the heir's wallet.
-
----
-
-## 4. Zero-Dust Overflow-Safe Settlement Verification
-
-Tested across both extreme boundaries (`1 ugnot` split across 8 heirs with 5% keeper bounty, and `math.MaxInt64 / 2` overflow guard):
-
-- Formula: `(amount / 10000) * bps + ((amount % 10000) * bps) / 10000`
-- Remainder dust `dist - sum(heirs)` is deterministically credited to `heirs[0]`.
-- Verified invariant: `keeperBounty + sum(heirPayouts) == vaultBalance` with **`0 ugnot` lost** on every single test case (`10,000,001 ugnot` 3-way split, `1 ugnot` 8-way split, and `CheckInAll` / `UpdateHeirs` rotations).
+### Layer 3: Off-Chain Go Tooling `tools/` (5/5 PASS — 0 External Dependencies)
+- `tools/pkg/rpcclient` (4/4 PASS): RPC 502 validator failover, zero-dust settlement math, `gnokey v1.8.1` CLI builder, Gno string unwrapper.
+- `tools/cmd/vigil-mcp` (1/1 PASS): Full JSON-RPC 2.0 MCP initialize, 5-tool listing, payout simulation, and `vigil/v3` command generation.

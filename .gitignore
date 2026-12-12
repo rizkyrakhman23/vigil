@@ -5,6 +5,7 @@ web/dist/
 *.bak
 secrets/
 tools/bin/
+docs/voiceover.mp3
 *.key
 *.mnemonic
 

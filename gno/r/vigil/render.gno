@@ -43,8 +43,8 @@ func Render(path string) string {
 
 func renderHome(now int64) string {
 	var b strings.Builder
-	b.WriteString("# Vigil â€” Keep the Lantern Lit\n\n")
-	b.WriteString("**Non-custodial dead-man's switch, encrypted recovery capsules, and permissionless inheritance vaults on Gno.land.**\n\n")
+	b.WriteString("# Vigil — Keep the Lantern Lit\n\n")
+	b.WriteString("**Non-custodial dead-man's switch, GF(256) Shamir threshold recovery shards, multi-asset GNOT + GRC20 vaults, and cross-realm succession on Gno.land.**\n\n")
 	if appURL != "" {
 		b.WriteString(ufmt.Sprintf("Web App & 60-Second Simulator: [%s](%s)\n\n", appURL, appURL))
 	}
@@ -112,7 +112,7 @@ func renderVault(id uint64, now int64) string {
 	case pulse.StatusActive:
 		sub = pulse.FormatDuration(sw.RemainingSec(now)) + " until silent"
 	case pulse.StatusSilent:
-		sub = "Silent â€” grace ready"
+		sub = "Silent — grace ready"
 	case pulse.StatusGrace:
 		sub = pulse.FormatDuration(sw.RemainingSec(now)) + " grace left"
 	case pulse.StatusExecutable:
@@ -153,44 +153,66 @@ func renderVault(id uint64, now int64) string {
 	b.WriteString("\n")
 
 	b.WriteString("## Beneficiaries\n\n")
-	b.WriteString("| Heir | Share |\n|---|---|\n")
+	b.WriteString("| Heir | Share | Shamir Shard |\n|---|---|---|\n")
 	for _, h := range sw.Heirs {
-		b.WriteString(ufmt.Sprintf("| [%s](:heir/%s) | **%s** |\n", h.Addr.String(), h.Addr.String(), formatBps(h.Bps)))
+		shStatus := "—"
+		if s := GetHeirShard(rec.ID, h.Addr); s != "" {
+			shStatus = ufmt.Sprintf("Stored (%d B)", len(s))
+		}
+		b.WriteString(ufmt.Sprintf("| [%s](:heir/%s) | **%s** | %s |\n", h.Addr.String(), h.Addr.String(), formatBps(h.Bps), shStatus))
 	}
 	b.WriteString("\n")
+
+	if len(rec.Tokens) > 0 {
+		b.WriteString("## Multi-Asset GRC20 Holdings\n\n")
+		b.WriteString("| Token Symbol | Decimals | Locked Balance |\n|---|---|---|\n")
+		for _, t := range rec.Tokens {
+			b.WriteString(ufmt.Sprintf("| **%s** | %d | `%d` |\n", escapeMD(t.Symbol), t.Decimals, t.Balance))
+		}
+		b.WriteString("\n")
+	}
+
+	if rec.ShardThreshold >= 2 {
+		b.WriteString(ufmt.Sprintf("## GF(256) Threshold Recovery Shards (%d-of-%d Quorum)\n\n", rec.ShardThreshold, len(sw.Heirs)))
+		b.WriteString(ufmt.Sprintf("- Stored shards: **%d** | Purged shards (storage refunded): **%d**\n\n", rec.ShardsStored, rec.ShardsPurged))
+	}
 
 	b.WriteString("## Encrypted Recovery Capsule\n\n")
 	if rec.HasCapsule {
 		capVal := GetCapsule(rec.ID)
 		b.WriteString(ufmt.Sprintf("Stored on-chain (%d bytes; deleting after settlement refunds storage deposit to the heir):\n\n```text\n%s\n```\n\n", rec.CapsuleBytes, capVal))
 	} else if rec.CapsulePurged {
-		b.WriteString("_Capsule purged â€” storage deposit reclaimed._\n\n")
+		b.WriteString("_Capsule purged — storage deposit reclaimed._\n\n")
 	} else {
-		b.WriteString("_No recovery capsule attached._\n\n")
+		b.WriteString("_No single-key recovery capsule attached._\n\n")
 	}
 
 	idArg := strconv.FormatUint(rec.ID, 10)
 	b.WriteString("## Actions\n\n")
 	switch st {
 	case pulse.StatusActive:
-		b.WriteString(ufmt.Sprintf("- [Owner Check-In](%s) â€” reset heartbeat timer\n", txlink.Call("CheckIn", "id", idArg)))
-		b.WriteString(ufmt.Sprintf("- [Withdraw & Close](%s) â€” owner cancels vault and reclaims 100%% GNOT\n", txlink.Call("WithdrawAndClose", "id", idArg)))
+		b.WriteString(ufmt.Sprintf("- [Owner Check-In](%s) — reset heartbeat timer\n", txlink.Call("CheckIn", "id", idArg)))
+		b.WriteString(ufmt.Sprintf("- [Withdraw & Close](%s) — owner cancels vault and reclaims 100%% GNOT + GRC20\n", txlink.Call("WithdrawAndClose", "id", idArg)))
 	case pulse.StatusSilent:
-		b.WriteString(ufmt.Sprintf("- [Trigger Grace Period](%s) â€” permissionless; starts mandatory challenge window\n", txlink.Call("TriggerGrace", "id", idArg)))
-		b.WriteString(ufmt.Sprintf("- [Owner Check-In](%s) â€” prove life and return to ACTIVE\n", txlink.Call("CheckIn", "id", idArg)))
+		b.WriteString(ufmt.Sprintf("- [Trigger Grace Period](%s) — permissionless; starts mandatory challenge window\n", txlink.Call("TriggerGrace", "id", idArg)))
+		b.WriteString(ufmt.Sprintf("- [Owner Check-In](%s) — prove life and return to ACTIVE\n", txlink.Call("CheckIn", "id", idArg)))
 	case pulse.StatusGrace:
-		b.WriteString(ufmt.Sprintf("- [Owner Check-In (VETO GRACE)](%s) â€” immediately cancels grace and returns to ACTIVE\n", txlink.Call("CheckIn", "id", idArg)))
+		b.WriteString(ufmt.Sprintf("- [Owner Check-In (VETO GRACE)](%s) — immediately cancels grace and returns to ACTIVE\n", txlink.Call("CheckIn", "id", idArg)))
 		if sw.Guardian != "" && !sw.GuardianUsed {
-			b.WriteString(ufmt.Sprintf("- [Guardian Extend Grace](%s) â€” doubles grace window once\n", txlink.Call("GuardianExtend", "id", idArg)))
+			b.WriteString(ufmt.Sprintf("- [Guardian Extend Grace](%s) — doubles grace window once\n", txlink.Call("GuardianExtend", "id", idArg)))
 		}
 	case pulse.StatusExecutable:
-		b.WriteString(ufmt.Sprintf("- [Execute Settlement](%s) â€” permissionless; distributes vault and pays keeper bounty (%s)\n", txlink.Call("Execute", "id", idArg), formatBps(sw.KeeperBps)))
-		b.WriteString(ufmt.Sprintf("- [Owner Emergency Check-In](%s) â€” owner can still reclaim before Execute is called\n", txlink.Call("CheckIn", "id", idArg)))
+		b.WriteString(ufmt.Sprintf("- [Execute Settlement](%s) — permissionless; distributes GNOT + GRC20 and pays keeper bounty (%s)\n", txlink.Call("Execute", "id", idArg), formatBps(sw.KeeperBps)))
+		b.WriteString(ufmt.Sprintf("- [Owner Emergency Check-In](%s) — owner can still reclaim before Execute is called\n", txlink.Call("CheckIn", "id", idArg)))
 	case pulse.StatusSettled:
 		if rec.HasCapsule {
-			b.WriteString(ufmt.Sprintf("- [Heir Purge Capsule](%s) â€” delete ciphertext and collect storage deposit refund\n", txlink.Call("PurgeCapsule", "id", idArg)))
-		} else {
-			b.WriteString("_Vault fully settled and storage cleaned._\n")
+			b.WriteString(ufmt.Sprintf("- [Heir Purge Capsule](%s) — delete ciphertext and collect storage deposit refund\n", txlink.Call("PurgeCapsule", "id", idArg)))
+		}
+		if rec.ShardsStored > 0 {
+			b.WriteString(ufmt.Sprintf("- [Heir Purge My Shamir Shard](%s) — delete your shard and collect your storage deposit refund\n", txlink.Call("PurgeShard", "id", idArg)))
+		}
+		if !rec.HasCapsule && rec.ShardsStored == 0 {
+			b.WriteString("_Vault fully settled and all recovery storage reclaimed._\n")
 		}
 	case pulse.StatusCanceled:
 		b.WriteString("_Vault was closed by its owner._\n")
@@ -259,7 +281,7 @@ func shortAddr(a string) string {
 	if len(a) <= 14 {
 		return a
 	}
-	return a[:8] + "â€¦" + a[len(a)-6:]
+	return a[:8] + "…" + a[len(a)-6:]
 }
 
 func escapeMD(s string) string {

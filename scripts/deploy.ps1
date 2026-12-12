@@ -37,16 +37,18 @@ function Deploy-Pkg($pkgPath, $pkgDir, $gasWanted, $gasFee, $maxDeposit) {
 try {
   if ($Stage -eq "layer1" -or $Stage -eq "all") {
     Deploy-Pkg "gno.land/p/$DeployerAddr/vigil/pulse" "$root\gno\p\pulse" "55000000" "1000000ugnot" "3000000ugnot"
+    Deploy-Pkg "gno.land/p/$DeployerAddr/vigil/shamir" "$root\gno\p\shamir" "60000000" "1000000ugnot" "5000000ugnot"
     if ($Network -eq "mainnet" -and $Stage -eq "all") {
       Write-Output "`nNOTE: On gnoland-1 Mainnet, wait for GPAS approval at:"
       Write-Output "  https://gpas.gno.land/?path=gno.land/p/$DeployerAddr/vigil/pulse"
-      Write-Output "Then run again with -Stage layer2 to deploy r/vigil/v2 and r/treasury/v1."
+      Write-Output "  https://gpas.gno.land/?path=gno.land/p/$DeployerAddr/vigil/shamir"
+      Write-Output "Then run again with -Stage layer2 to deploy r/vigil/v3 and r/treasury/v1."
       return
     }
   }
 
   if ($Stage -eq "layer2" -or $Stage -eq "all") {
-    Deploy-Pkg "gno.land/r/$DeployerAddr/vigil/v2" "$root\gno\r\vigil" "80000000" "1000000ugnot" "5000000ugnot"
+    Deploy-Pkg "gno.land/r/$DeployerAddr/vigil/v3" "$root\gno\r\vigil" "95000000" "1000000ugnot" "6000000ugnot"
     Deploy-Pkg "gno.land/r/$DeployerAddr/treasury/v1" "$root\gno\r\treasury" "50000000" "1000000ugnot" "3000000ugnot"
   }
 } finally {

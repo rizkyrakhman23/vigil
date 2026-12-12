@@ -10,6 +10,7 @@ export interface NetworkConfig {
   deployer: string;
   vigilPkg: string;
   pulsePkg: string;
+  shamirPkg: string;
   treasuryPkg: string;
 }
 
@@ -25,8 +26,9 @@ export const NETWORKS: Record<NetworkKey, NetworkConfig> = {
     fallbackRpcUrls: [],
     gnowebUrl: 'https://gno.land',
     deployer: DEPLOYER_ADDR,
-    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v2`,
+    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v3`,
     pulsePkg: `gno.land/p/${DEPLOYER_ADDR}/vigil/pulse`,
+    shamirPkg: `gno.land/p/${DEPLOYER_ADDR}/vigil/shamir`,
     treasuryPkg: `gno.land/r/${DEPLOYER_ADDR}/treasury/v1`,
   },
   onyx: {
@@ -40,8 +42,9 @@ export const NETWORKS: Record<NetworkKey, NetworkConfig> = {
     ],
     gnowebUrl: 'https://onyx.testnets.gno.land',
     deployer: DEPLOYER_ADDR,
-    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v2`,
+    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v3`,
     pulsePkg: `gno.land/p/${DEPLOYER_ADDR}/vigil/pulse`,
+    shamirPkg: `gno.land/p/${DEPLOYER_ADDR}/vigil/shamir`,
     treasuryPkg: `gno.land/r/${DEPLOYER_ADDR}/treasury/v1`,
   },
 };

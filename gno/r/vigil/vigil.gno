@@ -49,6 +49,10 @@ type VaultRecord struct {
 	HasCapsule       bool
 	CapsuleBytes     int
 	CapsulePurged    bool
+	Tokens           []*TokenHolding
+	ShardThreshold   int
+	ShardsStored     int
+	ShardsPurged     int
 }
 
 var (
@@ -390,8 +394,10 @@ func WithdrawAndClose(cur realm, id uint64) {
 		rec.HasCapsule = false
 		rec.CapsulePurged = true
 	}
+	purgeAllShards(rec)
 
 	pay(cur, caller, refund)
+	refundAllTokens(0, cur, rec, caller)
 
 	chain.Emit("VaultClosed",
 		"id", strconv.FormatUint(rec.ID, 10),
@@ -466,6 +472,7 @@ func Execute(cur realm, id uint64) {
 			pay(cur, p.To, p.Amount)
 		}
 	}
+	settleAllTokens(0, cur, rec, keeper)
 
 	chain.Emit("VaultExecuted",
 		"id", strconv.FormatUint(rec.ID, 10),
