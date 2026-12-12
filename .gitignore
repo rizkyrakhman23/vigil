@@ -4,6 +4,7 @@ web/dist/
 *.log
 *.bak
 secrets/
+tools/bin/
 *.key
 *.mnemonic
 

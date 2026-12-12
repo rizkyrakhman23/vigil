@@ -25,7 +25,7 @@ export const NETWORKS: Record<NetworkKey, NetworkConfig> = {
     fallbackRpcUrls: [],
     gnowebUrl: 'https://gno.land',
     deployer: DEPLOYER_ADDR,
-    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v1`,
+    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v2`,
     pulsePkg: `gno.land/p/${DEPLOYER_ADDR}/vigil/pulse`,
     treasuryPkg: `gno.land/r/${DEPLOYER_ADDR}/treasury/v1`,
   },
@@ -40,7 +40,7 @@ export const NETWORKS: Record<NetworkKey, NetworkConfig> = {
     ],
     gnowebUrl: 'https://onyx.testnets.gno.land',
     deployer: DEPLOYER_ADDR,
-    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v1`,
+    vigilPkg: `gno.land/r/${DEPLOYER_ADDR}/vigil/v2`,
     pulsePkg: `gno.land/p/${DEPLOYER_ADDR}/vigil/pulse`,
     treasuryPkg: `gno.land/r/${DEPLOYER_ADDR}/treasury/v1`,
   },
@@ -183,8 +183,8 @@ export function formatDuration(sec: number): string {
 }
 
 export function shortAddr(addr: string): string {
-  if (!addr || addr.length <= 16) return addr || 'â€”';
-  return `${addr.slice(0, 10)}â€¦${addr.slice(-6)}`;
+  if (!addr || addr.length <= 16) return addr || '—';
+  return `${addr.slice(0, 10)}…${addr.slice(-6)}`;
 }
 
 // Adena Browser Wallet interface
@@ -218,7 +218,7 @@ export async function connectAdena(): Promise<{ address: string; chainId: string
   if (!window.adena) {
     throw new Error('Adena wallet extension not detected. Install Adena or use the gnokey v1.8.1 command below.');
   }
-  await window.adena.AddEstablish('Vigil â€” Gno.land Dead-Man Switch');
+  await window.adena.AddEstablish('Vigil — Gno.land Dead-Man Switch');
   const acct = await window.adena.GetAccount();
   const address = acct?.data?.address;
   if (!address) throw new Error('Could not read Adena account address');

@@ -56,6 +56,7 @@ func renderHome(now int64) string {
 	b.WriteString(ufmt.Sprintf("| Keeper Bounties Paid | %s |\n", formatGNOT(totalKeeperPaid)))
 	b.WriteString(ufmt.Sprintf("| Vaults Created / Settled / Closed | %d / %d / %d |\n", totalVaultsCreated, totalVaultsSettled, totalVaultsClosed))
 	b.WriteString(ufmt.Sprintf("| Owner Check-Ins (Grace Vetoes) | %d (%d) |\n\n", totalCheckIns, totalVetoes))
+	b.WriteString(ufmt.Sprintf("Quick Owner Action: [Check-In All My Vaults (1 Tx)](%s)\n\n", txlink.Call("CheckInAll")))
 
 	b.WriteString("## Live Vaults\n\n")
 	if vaults.Size() == 0 {

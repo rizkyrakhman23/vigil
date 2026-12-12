@@ -17,7 +17,7 @@ if ($Network -eq "onyx") {
   $remote  = "https://rpc.gno.land:443"
 }
 
-$vigilPkg    = "gno.land/r/$DeployerAddr/vigil/v1"
+$vigilPkg    = "gno.land/r/$DeployerAddr/vigil/v2"
 $treasuryPkg = "gno.land/r/$DeployerAddr/treasury/v1"
 
 # Standard Gno well-known test addresses used as sample heirs/guardian/backup for seeded demos

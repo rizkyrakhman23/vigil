@@ -87,14 +87,15 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ net, walletAddr }) =
     }
   };
 
-  const handleAdenaAction = async (func: string, id: number) => {
+  const handleAdenaAction = async (func: string, id?: number) => {
     if (!walletAddr) {
       setActionMsg('Connect Adena wallet in the top bar, or copy the gnokey command below.');
       return;
     }
     try {
-      setActionMsg(`Broadcasting ${func}(${id}) via Adena...`);
-      const hash = await callAdenaRealm(net, walletAddr, func, [String(id)]);
+      const fnArgs = id !== undefined ? [String(id)] : [];
+      setActionMsg(`Broadcasting ${func}(${fnArgs.join(', ')}) via Adena...`);
+      const hash = await callAdenaRealm(net, walletAddr, func, fnArgs);
       setActionMsg(`Success! Tx hash: ${hash}`);
       setTimeout(loadData, 2500);
     } catch (e) {
@@ -132,7 +133,13 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ net, walletAddr }) =
           </div>
           <div className="mt-1 font-mono text-xs text-amber-300 break-all">{net.vigilPkg}</div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => handleAdenaAction('CheckInAll')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+          >
+            <Flame className="h-3.5 w-3.5" /> CheckInAll (v2)
+          </button>
           <a
             href={`${net.gnowebUrl}/${net.vigilPkg.replace(/^gno\.land\//, '')}`}
             target="_blank"
@@ -164,53 +171,81 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ net, walletAddr }) =
 
       {/* Verified Deployment Receipts (always visible when no seeded vaults returned yet) */}
       {vaults.length === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-bold text-white">Verified On-Chain Deployments</h3>
-              <p className="text-xs text-slate-400">
-                All three Gno v1.8.1 artifacts deployed from canonical key <code className="text-amber-300">{net.deployer}</code>
-              </p>
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-white">Verified On-Chain Deployments</h3>
+                <p className="text-xs text-slate-400">
+                  Gno v1.8.1 packages &amp; realms deployed from canonical key <code className="text-amber-300">{net.deployer}</code>
+                </p>
+              </div>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
+                22/22 GnoVM + 5/5 Go Tests PASS
+              </span>
             </div>
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
-              18/18 gno test PASS
-            </span>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left font-mono text-xs">
+                <thead className="border-b border-slate-800 text-slate-400">
+                  <tr>
+                    <th className="py-2 pr-4">Layer</th>
+                    <th className="py-2 pr-4">Package / Realm Path</th>
+                    <th className="py-2 pr-4">Onyx Block</th>
+                    <th className="py-2 pr-4">Gas Used</th>
+                    <th className="py-2">TX Hash</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                  <tr>
+                    <td className="py-2.5 pr-4 text-emerald-300">Layer 1 (p/)</td>
+                    <td className="py-2.5 pr-4">{net.pulsePkg}</td>
+                    <td className="py-2.5 pr-4">1,804,692</td>
+                    <td className="py-2.5 pr-4">42,248,587</td>
+                    <td className="py-2.5 text-slate-400">gZRyEI+nCFR6…Un79IE=</td>
+                  </tr>
+                  <tr className="bg-amber-500/5">
+                    <td className="py-2.5 pr-4 text-amber-300 font-semibold">Layer 2A (r/ v2)</td>
+                    <td className="py-2.5 pr-4 font-semibold">{net.vigilPkg}</td>
+                    <td className="py-2.5 pr-4">1,809,037</td>
+                    <td className="py-2.5 pr-4">63,258,801</td>
+                    <td className="py-2.5 text-slate-300">+AA9HuNdCnWn…u0WMrs=</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 text-sky-300">Layer 2B (r/)</td>
+                    <td className="py-2.5 pr-4">{net.treasuryPkg}</td>
+                    <td className="py-2.5 pr-4">1,804,704</td>
+                    <td className="py-2.5 pr-4">13,554,783</td>
+                    <td className="py-2.5 text-slate-400">sdUer9pk3i7m…7IX8SE=</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
-                <tr>
-                  <th className="py-2 pr-4">Layer</th>
-                  <th className="py-2 pr-4">Package / Realm Path</th>
-                  <th className="py-2 pr-4">Onyx Block</th>
-                  <th className="py-2 pr-4">Gas Used</th>
-                  <th className="py-2">TX Hash</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70 text-slate-200">
-                <tr>
-                  <td className="py-2.5 pr-4 text-emerald-300">Layer 1 (p/)</td>
-                  <td className="py-2.5 pr-4">{net.pulsePkg}</td>
-                  <td className="py-2.5 pr-4">1,804,692</td>
-                  <td className="py-2.5 pr-4">42,248,587</td>
-                  <td className="py-2.5 text-slate-400">gZRyEI+nCFR6…Un79IE=</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 pr-4 text-amber-300">Layer 2A (r/)</td>
-                  <td className="py-2.5 pr-4">{net.vigilPkg}</td>
-                  <td className="py-2.5 pr-4">1,804,694</td>
-                  <td className="py-2.5 pr-4">53,284,154</td>
-                  <td className="py-2.5 text-slate-400">l5NQjE0WlLwZ…MdpT8s=</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 pr-4 text-sky-300">Layer 2B (r/)</td>
-                  <td className="py-2.5 pr-4">{net.treasuryPkg}</td>
-                  <td className="py-2.5 pr-4">1,804,704</td>
-                  <td className="py-2.5 pr-4">13,554,783</td>
-                  <td className="py-2.5 text-slate-400">sdUer9pk3i7m…7IX8SE=</td>
-                </tr>
-              </tbody>
-            </table>
+
+          {/* Autonomous Keeper Bot & MCP Server Quickstart */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-white">Autonomous Keeper &amp; Anti-Theft Daemon</span>
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">Go stdlib · 0 deps</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Watches vaults with RPC failover, fires Discord/Telegram alerts on <code>GRACE</code>, verifies bounty profitability, and executes settlement automatically.
+              </p>
+              <pre className="rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto">{`go run ./cmd/vigil-keeper simulate -balance 10000001 -keeper-bps 100
+go run ./cmd/vigil-keeper watch -network ${net.key} -dry-run=true -webhook https://...`}</pre>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-white">AI Agent MCP Server (JSON-RPC 2.0)</span>
+                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-300">5 MCP Tools</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Connect Claude, Cursor, or Antigravity directly to Vigil via stdio: <code>vigil_get_stats</code>, <code>vigil_list_vaults</code>, <code>vigil_check_health</code>, <code>vigil_simulate_payout</code>, <code>vigil_build_gnokey_cmd</code>.
+              </p>
+              <pre className="rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-amber-200 overflow-x-auto">{`cd tools && go build -o bin/vigil-mcp ./cmd/vigil-mcp
+# Add bin/vigil-mcp as a stdio MCP server in your AI client`}</pre>
+            </div>
           </div>
         </div>
       )}

@@ -21,7 +21,7 @@ var (
 	keeper   = testutils.TestAddress("keeper")
 	stranger = testutils.TestAddress("stranger")
 
-	realmAddr = chain.PackageAddress("gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v1")
+	realmAddr = chain.PackageAddress("gno.land/r/g17jy52z95k4d7y4c25n9els05nfw40layx8ymjr/vigil/v2")
 )
 
 func resetState() {
@@ -287,6 +287,138 @@ func TestInvalidDenomAndZeroAmountRejected(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(alice))
 		CreateVault(cross(cur), bob.String()+":10000", "", 300, 300, 0, "Empty", "")
 	})
+}
+
+func TestCheckInAllBatchRefreshesAndVetoesMultipleVaults(cur realm, t *testing.T) {
+	resetState()
+	setTime(1_820_000_000)
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 1_000_000)
+	id1 := CreateVault(cross(cur), bob.String()+":10000", "", 300, 300, 100, "Vault One", "")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 2_000_000)
+	id2 := CreateVault(cross(cur), carol.String()+":10000", "", 300, 300, 100, "Vault Two", "")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 500_000)
+	id3 := CreateVault(cross(cur), dave.String()+":10000", "", 300, 300, 0, "Vault Three Closed", "")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 0)
+	WithdrawAndClose(cross(cur), id3)
+
+	// Push both open vaults to SILENT and trigger GRACE on id1
+	setTime(1_820_000_300)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	attachCoins(keeper, 0)
+	TriggerGrace(cross(cur), id1)
+	uassert.Equal(t, "GRACE", VaultStatus(id1))
+	uassert.Equal(t, "SILENT", VaultStatus(id2))
+
+	// Single CheckInAll tx refreshes both open vaults and vetoes GRACE on id1, skipping closed id3
+	setTime(1_820_000_400)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 0)
+	n := CheckInAll(cross(cur))
+	uassert.Equal(t, 2, n)
+	uassert.Equal(t, "ACTIVE", VaultStatus(id1))
+	uassert.Equal(t, "ACTIVE", VaultStatus(id2))
+	uassert.Equal(t, "CANCELED", VaultStatus(id3))
+	uassert.Equal(t, uint64(1), totalVetoes)
+
+	// Caller with zero vaults panics
+	testing.SetRealm(testing.NewUserRealm(stranger))
+	attachCoins(stranger, 0)
+	uassert.AbortsContains(t, cur, "no active vaults", func() {
+		CheckInAll(cross(cur))
+	})
+}
+
+func TestUpdateHeirsAndSetGuardianReindexAndSettle(cur realm, t *testing.T) {
+	resetState()
+	setTime(1_840_000_000)
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 5_000_000)
+	id := CreateVault(cross(cur), bob.String()+":10000", "", 300, 300, 0, "Rotatable Vault", "")
+
+	// Stranger cannot rotate heirs
+	testing.SetRealm(testing.NewUserRealm(stranger))
+	attachCoins(stranger, 0)
+	uassert.AbortsContains(t, cur, "only the vault owner", func() {
+		UpdateHeirs(cross(cur), id, carol.String()+":10000")
+	})
+
+	// Owner rotates heirs from bob -> carol(70%) + dave(30%) and adds guardian
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 0)
+	UpdateHeirs(cross(cur), id, carol.String()+":7000,"+dave.String()+":3000")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 0)
+	SetGuardian(cross(cur), id, guardian)
+
+	// Verify byHeir index removed bob and added carol & dave
+	uassert.False(t, strings.Contains(ListByHeirJSON(bob), "Rotatable Vault"))
+	uassert.True(t, strings.Contains(ListByHeirJSON(carol), "Rotatable Vault"))
+	uassert.True(t, strings.Contains(ListByHeirJSON(dave), "Rotatable Vault"))
+
+	// Expire and execute: verify carol & dave get paid (not old heir bob)
+	setTime(1_840_000_300)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	attachCoins(keeper, 0)
+	TriggerGrace(cross(cur), id)
+
+	bob0 := balance(bob)
+	carol0 := balance(carol)
+	dave0 := balance(dave)
+
+	setTime(1_840_000_600)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	attachCoins(keeper, 0)
+	Execute(cross(cur), id)
+
+	uassert.Equal(t, int64(0), balance(bob)-bob0)
+	uassert.Equal(t, int64(3_500_000), balance(carol)-carol0)
+	uassert.Equal(t, int64(1_500_000), balance(dave)-dave0)
+}
+
+func TestMaxEightHeirsStressAndOneUgnotDustEdgeCase(cur realm, t *testing.T) {
+	resetState()
+	setTime(1_860_000_000)
+
+	h := []address{
+		testutils.TestAddress("h1"),
+		testutils.TestAddress("h2"),
+		testutils.TestAddress("h3"),
+		testutils.TestAddress("h4"),
+		testutils.TestAddress("h5"),
+		testutils.TestAddress("h6"),
+		testutils.TestAddress("h7"),
+		testutils.TestAddress("h8"),
+	}
+	spec := h[0].String() + ":1250," + h[1].String() + ":1250," + h[2].String() + ":1250," +
+		h[3].String() + ":1250," + h[4].String() + ":1250," + h[5].String() + ":1250," +
+		h[6].String() + ":1250," + h[7].String() + ":1250"
+
+	// Edge case: 1 ugnot split across 8 heirs with 5% keeper bounty -> zero dust lost!
+	testing.SetRealm(testing.NewUserRealm(alice))
+	attachCoins(alice, 1)
+	id := CreateVault(cross(cur), spec, "", 60, 60, 500, "1 ugnot 8-heir stress", "")
+
+	setTime(1_860_000_060)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	attachCoins(keeper, 0)
+	TriggerGrace(cross(cur), id)
+
+	h0Before := balance(h[0])
+	setTime(1_860_000_120)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	attachCoins(keeper, 0)
+	Execute(cross(cur), id)
+
+	uassert.Equal(t, int64(1), balance(h[0])-h0Before)
+	uassert.Equal(t, int64(0), totalValueLocked)
 }
 
 func TestUpdateCapsuleAndRenderOutputs(cur realm, t *testing.T) {

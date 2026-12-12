@@ -23,6 +23,7 @@ export const CreateVaultView: React.FC<CreateVaultViewProps> = ({ net, walletAdd
 
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [cliMode, setCliMode] = useState<'CreateVault' | 'CheckInAll' | 'UpdateHeirs'>('CreateVault');
 
   const amountUgnot = Math.max(1, Math.round(Number(amountGnot || 0) * 1_000_000));
 
@@ -31,10 +32,15 @@ export const CreateVaultView: React.FC<CreateVaultViewProps> = ({ net, walletAdd
     [heirsSpec, guardian, heartbeatSec, graceSec, keeperBps, title, capsuleCipher],
   );
 
-  const gnokeyCmd = useMemo(
-    () => buildGnokeyCallCmd(net, 'CreateVault', args, amountUgnot),
-    [net, args, amountUgnot],
-  );
+  const gnokeyCmd = useMemo(() => {
+    if (cliMode === 'CheckInAll') {
+      return buildGnokeyCallCmd(net, 'CheckInAll', [], 0);
+    }
+    if (cliMode === 'UpdateHeirs') {
+      return buildGnokeyCallCmd(net, 'UpdateHeirs', ['1', heirsSpec.trim()], 0);
+    }
+    return buildGnokeyCallCmd(net, 'CreateVault', args, amountUgnot);
+  }, [net, cliMode, args, heirsSpec, amountUgnot]);
 
   const handleEncrypt = async () => {
     try {
@@ -202,6 +208,21 @@ export const CreateVaultView: React.FC<CreateVaultViewProps> = ({ net, walletAdd
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
+        </div>
+        <div className="flex gap-1.5">
+          {(['CreateVault', 'CheckInAll', 'UpdateHeirs'] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => setCliMode(m)}
+              className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
+                cliMode === m
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'border border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
+              }`}
+            >
+              {m}
+            </button>
+          ))}
         </div>
         <pre className="rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">
           {gnokeyCmd}

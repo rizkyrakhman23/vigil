@@ -90,3 +90,47 @@ func TestTreasuryAdminSuccessionEndToEnd(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(rendered, "Vigil Immortal Treasury"))
 	uassert.True(t, strings.Contains(rendered, backup.String()))
 }
+
+func TestTreasuryFounderVetoAndGuardianDelay(cur realm, t *testing.T) {
+	resetTreasury()
+	setTime(1_900_000_000)
+
+	testing.SetRealm(testing.NewUserRealm(founder))
+	attachCoins(founder, 0)
+	Initialize(cross(cur), backup, guardAddr, 600, 300, "Veto test")
+
+	// Founder goes silent -> backup initiates handover
+	setTime(1_900_000_600)
+	testing.SetRealm(testing.NewUserRealm(backup))
+	attachCoins(backup, 0)
+	StartHandover(cross(cur))
+
+	// Guardian delays once -> grace extends to 1_900_001_200
+	setTime(1_900_000_700)
+	testing.SetRealm(testing.NewUserRealm(guardAddr))
+	attachCoins(guardAddr, 0)
+	GuardianDelay(cross(cur))
+
+	// Premature ClaimAdmin at 1_900_000_950 must abort
+	setTime(1_900_000_950)
+	testing.SetRealm(testing.NewUserRealm(backup))
+	attachCoins(backup, 0)
+	uassert.AbortsContains(t, cur, "not executable", func() {
+		ClaimAdmin(cross(cur))
+	})
+
+	// Founder wakes up and vetoes with CheckIn!
+	setTime(1_900_001_000)
+	testing.SetRealm(testing.NewUserRealm(founder))
+	attachCoins(founder, 0)
+	CheckIn(cross(cur))
+	uassert.Equal(t, founder.String(), ActiveOwner())
+
+	// Even at 1_900_001_300, backup cannot claim because founder reset the heartbeat
+	setTime(1_900_001_300)
+	testing.SetRealm(testing.NewUserRealm(backup))
+	attachCoins(backup, 0)
+	uassert.AbortsContains(t, cur, "not executable", func() {
+		ClaimAdmin(cross(cur))
+	})
+}

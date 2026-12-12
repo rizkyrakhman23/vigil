@@ -208,6 +208,131 @@ func CheckIn(cur realm, id uint64) {
 	)
 }
 
+// CheckInAll refreshes the heartbeat (and vetoes any active grace period) across
+// ALL unfinished vaults owned by the caller in a single transaction.
+// Returns the number of vaults refreshed.
+func CheckInAll(cur realm) int {
+	caller := cur.Previous().Address()
+	now := time.Now().Unix()
+	prefix := caller.String() + ":"
+
+	refreshed := 0
+	vetoed := 0
+	byOwner.Iterate(prefix, prefix+"~", func(k string, _ any) bool {
+		if !strings.HasPrefix(k, prefix) {
+			return true
+		}
+		idKey := strings.TrimPrefix(k, prefix)
+		v := vaults.Get(idKey)
+		if v == nil {
+			return false
+		}
+		rec := v.(*VaultRecord)
+		st := rec.Switch.StatusAt(now)
+		if st == pulse.StatusSettled || st == pulse.StatusCanceled {
+			return false
+		}
+		aborted, err := rec.Switch.CheckIn(caller, now)
+		if err != nil {
+			return false
+		}
+		refreshed++
+		totalCheckIns++
+		if aborted {
+			vetoed++
+			totalVetoes++
+		}
+		return refreshed >= 50
+	})
+
+	if refreshed == 0 {
+		panic("no active vaults owned by caller")
+	}
+
+	chain.Emit("VaultBatchCheckIn",
+		"owner", caller.String(),
+		"refreshed", strconv.Itoa(refreshed),
+		"vetoed", strconv.Itoa(vetoed),
+	)
+	return refreshed
+}
+
+// UpdateHeirs rotates the vault's beneficiaries and basis-point weights without
+// closing the vault. Only callable by the owner prior to settlement; also counts
+// as a live CheckIn (vetoing any active grace window) and updates heir indexes atomically.
+func UpdateHeirs(cur realm, id uint64, heirsSpec string) {
+	rec := mustGet(id)
+	caller := cur.Previous().Address()
+	now := time.Now().Unix()
+
+	newHeirs, err := pulse.ParseHeirsSpec(heirsSpec)
+	if err != nil {
+		panic(err.Error())
+	}
+	for _, h := range newHeirs {
+		if h.Addr == rec.Switch.Owner {
+			panic("owner cannot be listed as their own heir")
+		}
+	}
+
+	aborted, err := rec.Switch.CheckIn(caller, now)
+	if err != nil {
+		panic(err.Error())
+	}
+	totalCheckIns++
+	if aborted {
+		totalVetoes++
+	}
+
+	key := seqid.ID(id).String()
+	for _, old := range rec.Switch.Heirs {
+		byHeir.Remove(old.Addr.String() + ":" + key)
+	}
+	rec.Switch.Heirs = newHeirs
+	for _, h := range newHeirs {
+		byHeir.Set(h.Addr.String()+":"+key, nil)
+	}
+
+	chain.Emit("VaultHeirsUpdated",
+		"id", strconv.FormatUint(rec.ID, 10),
+		"owner", caller.String(),
+		"heirs", strconv.Itoa(len(newHeirs)),
+	)
+}
+
+// SetGuardian updates or disables (when guardian == "") the vault's guardian address.
+// Owner only; refreshes the owner's heartbeat.
+func SetGuardian(cur realm, id uint64, guardian address) {
+	rec := mustGet(id)
+	caller := cur.Previous().Address()
+	now := time.Now().Unix()
+
+	if guardian != "" {
+		if err := pulse.ValidateCanonicalAddress(guardian); err != nil {
+			panic("guardian: " + err.Error())
+		}
+		if guardian == rec.Switch.Owner {
+			panic("guardian cannot be the same address as owner")
+		}
+	}
+
+	aborted, err := rec.Switch.CheckIn(caller, now)
+	if err != nil {
+		panic(err.Error())
+	}
+	totalCheckIns++
+	if aborted {
+		totalVetoes++
+	}
+	rec.Switch.Guardian = guardian
+	rec.Switch.GuardianUsed = false
+
+	chain.Emit("VaultGuardianUpdated",
+		"id", strconv.FormatUint(rec.ID, 10),
+		"guardian", guardian.String(),
+	)
+}
+
 // UpdateCapsule replaces or clears (when newCapsule == "") the encrypted recovery capsule.
 // Clearing the capsule deletes the storage entry so the Gno VM refunds the storage deposit.
 func UpdateCapsule(cur realm, id uint64, newCapsule string) {

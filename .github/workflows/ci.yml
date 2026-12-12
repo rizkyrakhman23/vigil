@@ -80,3 +80,18 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
+
+  go-tools-test:
+    name: Go Keeper & MCP Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: false
+      - run: go test -v ./...
+      - run: go build ./cmd/vigil-keeper ./cmd/vigil-mcp
