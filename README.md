@@ -1,9 +1,14 @@
 # Vigil — Keep the Lantern Lit
 
+[![CI](https://github.com/rizkyrakhman23/vigil/actions/workflows/ci.yml/badge.svg)](https://github.com/rizkyrakhman23/vigil/actions/workflows/ci.yml)
+[![Live Web App](https://img.shields.io/badge/Live_App-GitHub_Pages-F59E0B?style=flat-square)](https://rizkyrakhman23.github.io/vigil/)
+![Network](https://img.shields.io/badge/Gno.land-onyx--1_%7C_gnoland--1-10B981?style=flat-square)
+
 **Non-custodial dead-man's switch vaults, client-side AES-256-GCM recovery capsules with storage-deposit refunds, and cross-realm admin succession for Gno.land.**
 
 > Built for the **Gnome Tavern Hackathon** (Gno.land × DoraHacks). Vigil is an independent community project and is not affiliated with or endorsed by Gno.land.
 
+**Live Web App & 60-Second No-Wallet Sandbox:** [https://rizkyrakhman23.github.io/vigil/](https://rizkyrakhman23.github.io/vigil/)  
 **Demo Walkthrough Video (1080p, 60s):** [`docs/vigil-demo.mp4`](docs/vigil-demo.mp4)
 
 <p align="center">
